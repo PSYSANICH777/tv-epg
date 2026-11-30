@@ -1,0 +1,12 @@
+name: peek-maven
+on:
+  push:
+    branches: [upscale]
+jobs:
+  peek:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          curl -s https://repo1.maven.org/maven2/org/videolan/android/libvlc-all/maven-metadata.xml | grep -o "<version>[^<]*</version>" | tail -8
+          v=$(curl -s https://repo1.maven.org/maven2/org/videolan/android/libvlc-all/maven-metadata.xml | grep -o "<release>[^<]*</release>" | sed 's/<[^>]*>//g'); echo "release=$v"
+          curl -sI https://repo1.maven.org/maven2/org/videolan/android/libvlc-all/$v/libvlc-all-$v.aar | grep -i content-length
