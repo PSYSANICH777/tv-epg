@@ -7,5 +7,5 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - run: |
-          curl -s https://repo1.maven.org/maven2/org/videolan/android/libvlc-all/maven-metadata.xml | grep -o "<version>[^<]*</version>" | grep -v eap | tail -6
-          v=3.6.5; for x in 3.6.5 3.6.4 3.6.3 3.6.2 3.6.0; do curl -sI https://repo1.maven.org/maven2/org/videolan/android/libvlc-all/$x/libvlc-all-$x.aar | grep -i "^HTTP\|content-length" | tr "\n" " "; echo $x; done
+          echo JF; curl -s https://repo1.maven.org/maven2/org/jellyfin/media3/media3-ffmpeg-decoder/maven-metadata.xml | grep -o "<version>[^<]*</version>" | tr '\n' ' '
+          echo; echo M3; curl -s https://dl.google.com/android/maven2/androidx/media3/media3-exoplayer/maven-metadata.xml | grep -o "<version>[^<]*</version>" | grep -v "alpha\|beta\|rc" | tr '\n' ' '
