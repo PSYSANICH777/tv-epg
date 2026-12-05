@@ -22,6 +22,15 @@
 <main>
 <h1>TvPlayer — ввод с телефона</h1>
 <p class="hint">Работает через интернет: телефону не нужно быть в той же Wi-Fi сети, что и телевизор.</p>
+<section id="vbox" style="background:#1565c0;border-radius:12px;padding:12px;margin-bottom:8px">
+  <div style="font-weight:700">🎤 Голосовой поиск на телевизоре</div>
+  <button type="button" id="vbtn" style="margin-top:10px">🎤 Нажмите и говорите</button>
+  <div style="display:flex;gap:8px;margin-top:10px">
+    <input id="vq" placeholder="или напишите название" autocomplete="off" style="flex:1">
+    <button type="button" id="vsend" style="margin-top:0;width:auto;padding:10px 16px;font-size:18px">Найти</button>
+  </div>
+  <div id="vmsg" style="margin-top:8px;font-size:16px"></div>
+</section>
 <form id="f">
   <label for="edemkey">Ключ Edem / iLook</label>
   <input id="edemkey" name="edemkey" autocomplete="off" autocapitalize="off">
@@ -49,6 +58,31 @@
     msg.className = 'err';
     msg.textContent = 'Нет кода телевизора. Откройте эту страницу через QR-код на экране телевизора.';
   }
+  // голосовой поиск: распознаём речь в браузере телефона и отправляем текст на телевизор
+  const vmsg = document.getElementById('vmsg');
+  async function sendVoice(q) {
+    q = (q || '').trim(); if (!q) return;
+    if (!/^[A-Za-z0-9_-]{10,64}$/.test(code)) { vmsg.textContent = 'Откройте страницу через QR-код на телевизоре.'; return; }
+    vmsg.textContent = '«' + q + '» — отправляю…';
+    try {
+      const r = await fetch('https://ntfy.sh/' + code, { method: 'POST', body: new URLSearchParams({ voice: q }).toString() });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      vmsg.textContent = '✔ «' + q + '» — ищу на телевизоре';
+    } catch (err) { vmsg.textContent = 'Не удалось отправить: ' + err.message; }
+  }
+  document.getElementById('vsend').onclick = () => sendVoice(document.getElementById('vq').value);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const vbtn = document.getElementById('vbtn');
+  if (!SR) { vbtn.style.display = 'none'; }
+  else vbtn.onclick = () => {
+    const r = new SR();
+    r.lang = (navigator.language || 'ru-RU'); r.interimResults = true; r.maxAlternatives = 1;
+    vbtn.textContent = '🎤 Слушаю…';
+    r.onresult = (e) => { const t = e.results[e.results.length - 1]; document.getElementById('vq').value = t[0].transcript; if (t.isFinal) sendVoice(t[0].transcript); };
+    r.onerror = (e) => { vmsg.textContent = 'Не получилось: ' + e.error; };
+    r.onend = () => { vbtn.textContent = '🎤 Нажмите и говорите'; };
+    r.start();
+  };
   document.getElementById('f').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!/^[A-Za-z0-9_-]{10,64}$/.test(code)) return;
